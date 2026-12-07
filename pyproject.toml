@@ -28,13 +28,14 @@ dependencies = [
     "mountainash-settings>=0.1.0,<0.2",
     "pydantic>=2.9.0",
     "httpx>=0.27.0",
-    "certifi",
+    "certifi>=2026.10.18",
+    "anyio>=4.14.2",
     "StrEnum>=0.4.15,<1",
 ]
 
 [project.optional-dependencies]
-oauth1 = ["authlib>=1.9.1"]
-sftp = ["paramiko>=5.0.0"]
+oauth1 = ["authlib>=1.9.1", "joserfc>=1.7.6", "cryptography>=50.0.0"]
+sftp = ["paramiko>=5.0.0", "cryptography>=50.0.0"]
 
 [project.urls]
 Homepage = "https://github.com/mountainash-io/mountainash-auth-client"

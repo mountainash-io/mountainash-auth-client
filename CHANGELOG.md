@@ -13,6 +13,7 @@
 
 ### Security
 
+- Raised dependency floors to versions that fix published advisories, so installing auth-client upgrades an older vulnerable copy: `certifi>=2026.10.18` and `anyio>=4.14.2` (base); `joserfc>=1.7.6` and `cryptography>=50.0.0` (`oauth1`); `cryptography>=50.0.0` (`sftp`).
 - Token-error constructors now retain safe display locations and recognised OAuth error codes only. `body` contains code-only JSON or an empty string; unknown codes become `None`. Provider descriptions and raw bodies are discarded, including on direct construction.
 - Callback denial retains only recognised authorization error codes, with `unknown_error` for other values and an always-empty `description`.
 - OAuth1 request/verifier and OAuth2 exchange/refresh boundaries remove unsafe native exception text, attributes and chains. Response-backed failures retain their actual integer status; pre-response native failures now raise safe `RuntimeError` rather than raw HTTPX/Authlib exceptions. OSError causes retain only errno/strerror, without filenames.
