@@ -7,6 +7,10 @@
 - HTTP mTLS certificate emission (#56): `CertificateAuthProfile.emit(TargetFamily.HTTP)` returns a loaded `SSLContext` in `verify`, supporting certificate/key paths and secret PEM material. Temporary PEM files are removed before return; caller-owned contexts are rejected in favour of fresh-context factories.
 - Added the runtime dependency `certifi` for the default HTTP CA bundle. Explicit CA paths, `verify=False`, and `trust_env`-controlled environment CA settings remain supported.
 
+### Changed
+
+- PyPI publication now runs only when a `v<__version__>` tag is pushed on a commit on `main` (tag, ancestry and canonical PEP 440 checks; `pypi` environment limited to the `v*` tag rule). Manual dispatch and pull requests are no-upload rehearsals; the `publish` and `release_type` inputs, rc/beta suffixing and CalVer are removed.
+
 ### Fixed
 
 - Missing HTTP client certificates now report the required `CERTIFICATE_PATH` or `CERTIFICATE` inputs directly, rather than replacing the requirement with a generic loading error.
