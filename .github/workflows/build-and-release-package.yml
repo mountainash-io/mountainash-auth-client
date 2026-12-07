@@ -6,28 +6,19 @@ on:
     branches: [main, develop, 'release/**', 'feature/**', 'bugfix/**', 'hotfix/**']
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publish the verified candidate to PyPI (main only)
-        required: true
-        default: false
-        type: boolean
       verify_public:
         description: Verify public-PyPI-only install readiness without publishing
         required: true
         default: false
         type: boolean
-      release_type:
-        description: MountainAsh release type (PyPI requires production)
-        required: true
-        default: production
-        type: choice
-        options: [production, rc, beta]
       fallback_branch:
         description: Fallback branch for sibling dependencies
         required: true
         default: develop
         type: choice
         options: [develop, main]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -69,8 +60,8 @@ jobs:
         uses: ./.github/actions/checkout-dependencies
         with:
           dependencies: ${{ steps.deps.outputs.dependencies }}
-          target-branch: ${{ github.head_ref || github.ref_name }}
-          default-branch: ${{ github.base_ref || inputs.fallback_branch }}
+          target-branch: ${{ github.head_ref || (github.ref_type == 'tag' && 'main') || github.ref_name }}
+          default-branch: ${{ github.base_ref || inputs.fallback_branch || 'main' }}
           token: ${{ steps.app-token.outputs.token }}
           org-name: mountainash-io
 
@@ -83,35 +74,38 @@ jobs:
           env -i PATH="$PATH" HOME="$RELEASE_ROOT/home" PIP_CONFIG_FILE=/dev/null PIP_INDEX_URL=https://pypi.org/simple PIP_DISABLE_PIP_VERSION_CHECK=1 \
             python -I -m pip install --isolated --no-input --index-url https://pypi.org/simple build==1.6.1 twine==7.0.0 hatch==1.18.2
 
-      - name: Set release version
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
-          RELEASE_TYPE: ${{ inputs.release_type }}
-          PUBLISH: ${{ inputs.publish }}
-          RUN_NUMBER: ${{ github.run_number }}
+      - name: Validate release tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --no-tags --unshallow origin main
+          else
+            git fetch --no-tags origin main
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tagged commit $GITHUB_SHA is not on origin/main; release tags must point at a commit already on main."
+            exit 1
+          fi
           python -I - <<'PY'
           import ast
           import os
+          import sys
           from pathlib import Path
-          from packaging.version import Version
+          from packaging.version import InvalidVersion, Version
 
+          tag = os.environ['GITHUB_REF_NAME']
           path = Path('src/mountainash_auth_client/__version__.py')
-          base = ast.literal_eval(ast.parse(path.read_text()).body[0].value)
-          release_type = os.environ['RELEASE_TYPE']
-          if os.environ['EVENT_NAME'] == 'pull_request':
-              target = os.environ['TARGET_BRANCH']
-              release_type = 'production' if target == 'main' else 'rc' if target == 'develop' else 'beta'
-          if os.environ['PUBLISH'] == 'true' and (
-              os.environ['TARGET_BRANCH'] != 'main' or release_type != 'production'
-          ):
-              raise SystemExit('PyPI publication requires a production release on main')
-          releasing = os.environ['PUBLISH'] == 'true'
-          if releasing and release_type != 'production':
-              suffix = 'rc' if release_type == 'rc' else 'b'
-              version = f'{Version(base).base_version}{suffix}{os.environ["RUN_NUMBER"]}'
-              path.write_text(f'__version__ = "{version}"\n')
+          version = next(ast.literal_eval(node.value) for node in ast.parse(path.read_text()).body if isinstance(node, ast.Assign) and any(getattr(t, 'id', None) == '__version__' for t in node.targets))
+          if tag != f'v{version}':
+              sys.exit(f'::error::Tag {tag} must equal v{version} (the __version__ in {path}).')
+          try:
+              canonical = str(Version(version))
+          except InvalidVersion:
+              sys.exit(f'::error::__version__ {version!r} is not a valid PEP 440 version.')
+          if canonical != version:
+              sys.exit(f'::error::__version__ {version!r} is not canonical PEP 440; expected {canonical!r}.')
+          print(f'Release tag {tag} matches __version__ {version} and is on main.')
           PY
 
       - name: Build exactly one wheel and sdist
@@ -357,7 +351,7 @@ jobs:
 
   verify-public:
     name: Verify public PyPI readiness
-    if: github.event_name == 'workflow_dispatch' && (inputs.verify_public || inputs.publish)
+    if: (github.event_name == 'workflow_dispatch' && inputs.verify_public) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     needs: build-and-verify
     runs-on: ubuntu-24.04
     permissions:
@@ -655,14 +649,14 @@ jobs:
 
   preflight-pypi-environment:
     name: Require protected PyPI environment
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build-and-verify
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       deployments: read
     steps:
-      - name: Fail closed unless PyPI requires reviewers and main only
+      - name: Fail closed unless PyPI requires reviewers and the v* tag rule only
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
@@ -674,15 +668,17 @@ jobs:
               rule => rule.type === 'required_reviewers' && rule.reviewers?.length > 0
             );
             const {data: policies} = await github.rest.repos.listDeploymentBranchPolicies(parameters);
-            const branch = policies.branch_policies[0];
-            if (!reviewers || !environment.deployment_branch_policy?.custom_branch_policies ||
-                policies.total_count !== 1 || branch?.name !== 'main' || branch?.type !== 'branch') {
-              core.setFailed('pypi must require reviewers and allow only the main branch.');
+            const list = policies.branch_policies ?? [];
+            const onlyTagRule = list.length === 1 && policies.total_count === 1 &&
+              list[0].name === 'v*' && list[0].type === 'tag' &&
+              !list.some(policy => policy.type === 'branch');
+            if (!reviewers || !environment.deployment_branch_policy?.custom_branch_policies || !onlyTagRule) {
+              core.setFailed("pypi must require reviewers and allow only the tag rule 'v*' (no branch policies).");
             }
 
   publish:
     name: Publish approved artifacts to PyPI
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [build-and-verify, verify-public, preflight-pypi-environment]
     runs-on: ubuntu-24.04
     environment:

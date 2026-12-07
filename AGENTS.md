@@ -92,4 +92,4 @@ feature/* | bugfix/* | hotfix/*  →  develop  →  release/*  →  main + tag
 ```
 
 Feature/bugfix/hotfix PRs **always target `develop`**. Never push directly to `develop`
-or `main`. CalVer `YY.MM.MICRO` for releases.
+or `main`. Releases are versioned by the PEP 440 `__version__` and published by pushing the tag `v<__version__>` on a `main` commit.
