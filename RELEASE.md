@@ -72,7 +72,7 @@ with `v` plus exactly `__version__` and push the tag, then approve the `pypi`
 deployment:
 
 ```sh
-git tag -a vX.Y.Z <main-sha> -m vX.Y.Z && git push origin vX.Y.Z
+../mountainash-central/05.devops/releases/shared/release.sh mountainash-auth-client   # checks, tags v<__version__> on main, follows the run, confirms PyPI
 ```
 
 The tag push runs the workflow. `build-and-verify` first validates, before building,
