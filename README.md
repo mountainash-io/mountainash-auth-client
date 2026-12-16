@@ -32,9 +32,18 @@ for certificate-based HTTP rendering. Consumer-specific credential shapes belong
 ## Installation
 
 Requires **Python 3.12+** and `mountainash-settings>=0.1.0,<0.2`.
-This README describes the **0.1.0 development baseline**. To use development
-checkouts before compatible public packages are available, install settings and
-auth-client side by side in your virtual environment:
+
+```bash
+python -m pip install mountainash-auth-client
+```
+
+| Extra | Adds | Install |
+|---|---|---|
+| `oauth1` | Authlib for OAuth1 flows and signing | `python -m pip install "mountainash-auth-client[oauth1]"` |
+| `sftp` | Paramiko for private-key parsing | `python -m pip install "mountainash-auth-client[sftp]"` |
+
+To work on the package itself, install `mountainash-settings` and auth-client
+side by side from source in your virtual environment (use `".[oauth1]"` etc. for extras):
 
 ```bash
 git clone --branch develop https://github.com/mountainash-io/mountainash-settings.git
@@ -43,11 +52,6 @@ python -m pip install -e ./mountainash-settings
 python -m pip install -e ./mountainash-auth-client
 cd mountainash-auth-client
 ```
-
-| Extra | Adds | Install from this checkout |
-|---|---|---|
-| `oauth1` | Authlib for OAuth1 flows and signing | `python -m pip install -e ".[oauth1]"` |
-| `sftp` | Paramiko for private-key parsing | `python -m pip install -e ".[sftp]"` |
 
 OAuth2 needs no extra. Package imports leave optional integrations unloaded until
 used. Inline typing and the `py.typed` marker are qualified with installed consumers
