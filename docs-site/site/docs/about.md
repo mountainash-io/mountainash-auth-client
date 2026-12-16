@@ -6,7 +6,7 @@ description: 'Who this manual is for, what you need to know beforehand, and how 
 # About
 
 !!! warning "Experimental"
-    mountainash-auth-client 0.1.0 is experimental and not yet ready for production use. Its APIs can change between versions, and it is not yet published on PyPI.
+    mountainash-auth-client is experimental and not yet ready for production use. Its APIs can change between versions.
 
 ## Who This Is For
 

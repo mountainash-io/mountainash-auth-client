@@ -7,8 +7,8 @@ Each recipe declares what it uses; none imports another recipe.
 
 ## Setup
 
-Use Python 3.12+ and install the sibling settings checkout as described in the
-[root README](../README.md#installation). From the auth-client repository root:
+Use Python 3.12+ and install the package as described in the
+[root README](../README.md#installation). To run from a source checkout, from the auth-client repository root:
 
 ```bash
 python -m pip install -e ".[oauth1]"
