@@ -2,14 +2,14 @@
 
 Release operations for [mountainash-auth-client](README.md).
 
-The coordinated development baseline is **0.1.0**, with internal dependencies
-bounded to `>=0.1.0,<0.2`. Source commits and artifact hashes identify verification
-inputs; publication is a separate step.
+The coordinated development baseline is **0.1.0**. From the next release, internal
+dependencies declare a floor of `>=0.1.0` without an upper cap. Source commits and
+artifact hashes identify verification inputs; publication is a separate step.
 Requires Python 3.12 or later.
 
 ## Dependency setup
 
-CI uses the MountainAsh sibling-checkout convention for settings `>=0.1.0,<0.2`.
+CI uses the MountainAsh sibling-checkout convention for settings `>=0.1.0`.
 The dependency
 manifest is `.github/config/mountainash_dependencies.yml`. The checkout action
 selects a matching source branch, falling back to the PR base branch or the manual
