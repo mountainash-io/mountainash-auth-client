@@ -31,7 +31,8 @@ for certificate-based HTTP rendering. Consumer-specific credential shapes belong
 
 ## Installation
 
-Requires **Python 3.12+** and `mountainash-settings>=0.1.0,<0.2`.
+Requires **Python 3.12+**. From the next release, the dependency is
+`mountainash-settings>=0.1.0` with no upper cap.
 
 ```bash
 python -m pip install mountainash-auth-client

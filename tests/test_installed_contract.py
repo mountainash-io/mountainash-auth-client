@@ -15,9 +15,11 @@ def test_settings_requirement_selects_the_supported_api() -> None:
     assert len(settings) == 1
     assert settings[0].marker is None
     assert settings[0].url is None
+    assert settings[0].specifier == SpecifierSet(">=0.1.0")
+    assert "0.0.9" not in settings[0].specifier
     assert "0.1.0" in settings[0].specifier
-    assert "0.2.0" not in settings[0].specifier
-    assert "26.5.0" not in settings[0].specifier
+    assert "0.2.0" in settings[0].specifier
+    assert "26.5.0" in settings[0].specifier
 
 
 def test_python_requirement_selects_supported_interpreters() -> None:

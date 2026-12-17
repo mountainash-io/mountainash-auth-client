@@ -21,8 +21,8 @@ secrets backend) and is consumed *above* by transport/client layers.
 
 ## Install
 
-Requires **Python 3.12+**. Runtime metadata selects
-`mountainash-settings>=0.1.0,<0.2`.
+Requires **Python 3.12+**. From the next release, runtime metadata selects
+`mountainash-settings>=0.1.0` with no upper cap.
 
 ```toml
 # pyproject.toml
